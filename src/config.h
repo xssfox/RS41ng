@@ -9,10 +9,10 @@
  */
 
 // Set the tracker amateur radio call sign here.  Note, if you want a SSID or SUFFIX, those are added by separate defines below.
-#define CALLSIGN "4FSKTEST"
+#define CALLSIGN "VK3FUR"
 
 // Delay after transmission for modes that do not use time synchronization. Zero delay allows continuous transmit mode for Horus Binary. Max value: 200000 milliseconds or 200 seconds
-#define RADIO_POST_TRANSMIT_DELAY_MS 500
+#define RADIO_POST_TRANSMIT_DELAY_MS 5000
 
 // The COUNT settings define the number of times that each type of transmission is repeated
 
@@ -28,32 +28,35 @@
 #define RADIO_TX_APRS_9600_COUNT 1
 #define RADIO_TX_HORUS_V2 false
 #define RADIO_TX_HORUS_V2_COUNT 1
-#define RADIO_TX_HORUS_V3 true
+#define RADIO_TX_HORUS_V3 false
 #define RADIO_TX_HORUS_V3_COUNT 5
 #define RADIO_TX_CATS false
 #define RADIO_TX_CATS_COUNT 1
 #define RADIO_TX_LONG_TONE false
 #define RADIO_TX_LONG_TONE_COUNT 1
-#define RADIO_TX_LONG_TONE_DURATION_SECONDS 10
+#define RADIO_TX_LONG_TONE_DURATION_SECONDS 180
+#define RADIO_TX_FSK_HELL_105 true
+#define RADIO_TX_FSK_HELL_105_COUNT 1
 
 // Continuous transmit mode can be enabled for *either* Horus V2 or V3, but not both. This disables all other transmission modes.
 #define RADIO_TX_HORUS_V2_CONTINUOUS false
 #define RADIO_TX_HORUS_V3_CONTINUOUS false
 
 // Transmit frequencies for the transmitter modes
-#define RADIO_TX_FREQUENCY_CW        432501000
-#define RADIO_TX_FREQUENCY_PIP       432501000
-#define RADIO_TX_FREQUENCY_APRS_1200 432500000
-#define RADIO_TX_FREQUENCY_APRS_9600 432500000
+#define RADIO_TX_FREQUENCY_CW        441101600
+#define RADIO_TX_FREQUENCY_PIP       441101600
+#define RADIO_TX_FREQUENCY_APRS_1200 441101600
+#define RADIO_TX_FREQUENCY_APRS_9600 441101600
 // Use a frequency offset to place FSK tones slightly above the defined frequency for SSB reception
-#define RADIO_TX_FREQUENCY_HORUS_V2  432501000
-#define RADIO_TX_FREQUENCY_HORUS_V3  432501000
-#define RADIO_TX_FREQUENCY_CATS      434100000
-#define RADIO_TX_FREQUENCY_LONG_TONE 432501000
+#define RADIO_TX_FREQUENCY_HORUS_V2  441101600
+#define RADIO_TX_FREQUENCY_HORUS_V3  441101600
+#define RADIO_TX_FREQUENCY_CATS      441101600
+#define RADIO_TX_FREQUENCY_LONG_TONE 441101600
+#define RADIO_TX_FREQUENCY_FSK_HELL_105 441101600
 
 // Enable this setting to require a GPS fix before transmitting after power-on. If GPS fix has already been established, losing lock will
 // not prevent the radio from transmitting
-#define RADIO_TX_WAIT_FOR_GPS_LOCK false
+#define RADIO_TX_WAIT_FOR_GPS_LOCK true
 
 // Fox Mode -- disables GPS and follows transmit scheme above
 // Use RADIO_POST_TRANSMIT_DELAY_MS to define wait periods between transmissions
@@ -64,7 +67,7 @@
 // Delay in ms for FM CW transmit
 #define FM_CW_TX_DELAY 500 
 // Frequency in Hz of FM CW tone
-#define FM_TONE_FREQ 1000
+#define FM_TONE_FREQ 100
 
 // Enable transmitting Horus V3 on an additional frequency
 // NOTE: It is recommended to use continuous mode or to change the _COUNT parameter to 1 if using this mode
@@ -76,7 +79,7 @@
 // This defaults to 5 (14 dBm, 25 mW), which is a good setting for Horus 4FSK transmissions and it saves power.
 // For APRS usage, you might want to use maximum power setting of 7 (20 dBm, 100 mW). Note that this setting reduces battery life.
 // See the README for details about power consumption.
-#define RADIO_SI4032_TX_POWER 5
+#define RADIO_SI4032_TX_POWER 2
 
 
 /**
@@ -115,7 +118,7 @@ Setting, measured RF output power, relative DC power draw
 #define LEDS_DISABLE_ALTITUDE_METERS 2000
 
 // Allow powering off the sonde by pressing the button for over a second
-#define ALLOW_POWER_OFF false
+#define ALLOW_POWER_OFF true
 
 // Number of character pairs to include in locator
 #define LOCATOR_PAIR_COUNT_FULL 6 // max. 6 (12 characters WWL)
@@ -316,6 +319,13 @@ Setting, measured RF output power, relative DC power draw
 // See the README file for more detailed documentation about time sync and its offset setting
 #define LONG_TONE_TIME_SYNC_SECONDS 0
 #define LONG_TONE_TIME_SYNC_OFFSET_SECONDS 0
+
+/**
+ * FSK Hell 105 settings
+ */
+#define FSK_HELL_105_FREQUENCY_OFFSET_SI4032 0
+#define FSK_HELL_105_TIME_SYNC_SECONDS 0
+#define FSK_HELL_105_TIME_SYNC_OFFSET_SECONDS 0
 
 /**
  * I2C Bus Settings
@@ -545,7 +555,9 @@ Setting, measured RF output power, relative DC power draw
 
 // NOTE: These options may be selected as define flags in the compiler! See the README for more info.
 // Define radiosonde type. Remove the "//" comment to select either RS41 or DFM17.
-// #define RS41
+#ifndef RS41
+#define RS41
+#endif
 // #define DFM17
 
 // Define RS41 PCB type -- RSM4x2 (older generation, STM32F100-series) or RSM4x4 (newer, STM32L412-series)

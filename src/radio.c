@@ -31,6 +31,7 @@
 #include "radio_payload_wspr.h"
 #include "radio_payload_jtencode.h"
 #include "radio_payload_fsq.h"
+#include "radio_payload_fsk_hell.h"
 
 radio_transmit_entry radio_transmit_schedule[] = {
 #ifdef RS41
@@ -169,6 +170,23 @@ radio_transmit_entry radio_transmit_schedule[] = {
                                 .fsk_encoder_api = &mfsk_fsk_encoder_api,
                         },
                 #endif
+        #endif
+
+
+        #if RADIO_TX_FSK_HELL_105
+                {
+                        .enabled = RADIO_TX_FSK_HELL_105,
+                        .radio_type = RADIO_TYPE_SI4032,
+                        .data_mode = RADIO_DATA_MODE_FSK_HELL_105,
+                        .transmit_count = RADIO_TX_FSK_HELL_105_COUNT,
+                        .time_sync_seconds = FSK_HELL_105_TIME_SYNC_SECONDS,
+                        .time_sync_seconds_offset = FSK_HELL_105_TIME_SYNC_OFFSET_SECONDS,
+                        .frequency = RADIO_TX_FREQUENCY_FSK_HELL_105,
+                        .tx_power = RADIO_SI4032_TX_POWER,
+                        .symbol_rate = 127,
+                        .payload_encoder = &radio_fsk_hell_105_position_payload_encoder,
+                        .fsk_encoder_api = &mfsk_fsk_encoder_api,
+                },
         #endif
         #if RADIO_TX_CATS
                 {
@@ -728,6 +746,17 @@ static bool radio_start_transmit(radio_transmit_entry *entry)
                     &entry->fsk_encoder);
             entry->fsk_encoder_api->set_data(&entry->fsk_encoder, radio_current_payload_length, radio_current_payload);
             break;
+        case RADIO_DATA_MODE_FSK_HELL_105:
+            // GPS should not disturb the timing of Horus modes
+            enable_gps_during_transmit = true;
+            mfsk_encoder_new(&entry->fsk_encoder, MFSK_2, entry->symbol_rate, 50000); // https://www.qsl.net/zl1bpu/HELL/PSK.htm "The sensitivity is however best if a shift of 122.5 Hz is used. "
+            radio_shared_state.radio_current_symbol_rate = entry->fsk_encoder_api->get_symbol_rate(&entry->fsk_encoder);
+            entry->fsk_encoder_api->get_tones(&entry->fsk_encoder, &radio_shared_state.radio_current_fsk_tone_count,
+                    &radio_shared_state.radio_current_fsk_tones);
+            radio_shared_state.radio_current_tone_spacing_hz_100 = entry->fsk_encoder_api->get_tone_spacing(
+                    &entry->fsk_encoder);
+            entry->fsk_encoder_api->set_data(&entry->fsk_encoder, radio_current_payload_length, radio_current_payload);
+            break;
         case RADIO_DATA_MODE_CATS:
         case RADIO_DATA_MODE_APRS_9600:
             enable_gps_during_transmit = true;
@@ -870,6 +899,7 @@ static bool radio_stop_transmit(radio_transmit_entry *entry)
         case RADIO_DATA_MODE_APRS_1200:
             bell_encoder_destroy(&entry->fsk_encoder);
             break;
+        case RADIO_DATA_MODE_FSK_HELL_105:
         case RADIO_DATA_MODE_HORUS_V2:
         case RADIO_DATA_MODE_HORUS_V3:
             mfsk_encoder_destroy(&entry->fsk_encoder);
@@ -1182,6 +1212,7 @@ void radio_init()
             case RADIO_DATA_MODE_PIP:
                 entry->messages = pip_message_templates;
                 break;
+            case RADIO_DATA_MODE_FSK_HELL_105:
             case RADIO_DATA_MODE_APRS_1200:
                 entry->messages = aprs_comment_templates;
                 break;

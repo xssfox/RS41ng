@@ -77,6 +77,19 @@ bool radio_start_transmit_si4032(radio_transmit_entry *entry, radio_module_state
             //     radio_si4032_fill_pwm_buffer(0, PWM_TIMER_DMA_BUFFER_SIZE, pwm_timer_dma_buffer);
             // }
             break;
+        case RADIO_DATA_MODE_FSK_HELL_105: {
+            fsk_tone *idle_tone = mfsk_get_idle_tone(&entry->fsk_encoder);
+            frequency_offset = (uint16_t) idle_tone->index + FSK_HELL_105_FREQUENCY_OFFSET_SI4032;
+            // Report from Mark VK5QI: https://github.com/mikaelnousiainen/RS41ng/issues/49
+            // The use of OOK mode for sending 4FSK seems to be producing more transmitter sidebands than should be the case.
+            // -> The modulation type NONE produces significantly weaker sidebands, resulting in cleaner signal.
+            modulation_type = SI4032_MODULATION_TYPE_NONE;
+            use_direct_mode = false;
+
+            data_timer_init(entry->fsk_encoder_api->get_symbol_rate(&entry->fsk_encoder));
+            break;
+        }
+
         case RADIO_DATA_MODE_HORUS_V2:
         case RADIO_DATA_MODE_HORUS_V3: {
             fsk_tone *idle_tone = mfsk_get_idle_tone(&entry->fsk_encoder);
@@ -167,6 +180,7 @@ bool radio_start_transmit_si4032(radio_transmit_entry *entry, radio_module_state
             shared_state->radio_manual_transmit_active = true;
             // }
             break;
+        case RADIO_DATA_MODE_FSK_HELL_105:
         case RADIO_DATA_MODE_HORUS_V2:
         case RADIO_DATA_MODE_HORUS_V3:
             // system_disable_tick();
@@ -421,6 +435,25 @@ inline void radio_handle_data_timer_si4032()
             radio_shared_state.radio_symbol_count_interrupt++;
             break;
         }
+        case RADIO_DATA_MODE_FSK_HELL_105: {
+            fsk_encoder_api *fsk_encoder_api = radio_current_transmit_entry->fsk_encoder_api;
+            fsk_encoder *fsk_enc = &radio_current_transmit_entry->fsk_encoder;
+            int8_t tone_index;
+
+            tone_index = fsk_encoder_api->next_tone(fsk_enc);
+            if (tone_index < 0) {
+                //log_info("Horus TX finished\n");
+                radio_shared_state.radio_interrupt_transmit_active = false;
+                radio_shared_state.radio_transmission_finished = true;
+                // system_enable_tick();
+                break;
+            }
+
+            si4032_set_frequency_offset_small(tone_index + FSK_HELL_105_FREQUENCY_OFFSET_SI4032);
+
+            radio_shared_state.radio_symbol_count_interrupt++;
+            break;
+        }
         default:
             break;
     }
@@ -441,6 +474,7 @@ bool radio_stop_transmit_si4032(radio_transmit_entry *entry, radio_module_state 
             spi_init();
             #endif
             break;
+        case RADIO_DATA_MODE_FSK_HELL_105:
         case RADIO_DATA_MODE_RTTY:
         case RADIO_DATA_MODE_HORUS_V2:
         case RADIO_DATA_MODE_HORUS_V3:
@@ -483,6 +517,7 @@ bool radio_stop_transmit_si4032(radio_transmit_entry *entry, radio_module_state 
             //     system_enable_tick();
             // }
             break;
+        case RADIO_DATA_MODE_FSK_HELL_105:
         case RADIO_DATA_MODE_HORUS_V2:
         case RADIO_DATA_MODE_HORUS_V3:
             // system_enable_tick();
